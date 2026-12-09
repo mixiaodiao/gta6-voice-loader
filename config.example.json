@@ -1,0 +1,13 @@
+{
+  "compilerBin": "deps/llvm/bin",
+  "sdk": "deps/sdk",
+  "opusSource": "deps/opus",
+  "opusBuildRoot": "build",
+  "buildDir": "build/request",
+  "eboot": "inputs/eboot-patched.bin",
+  "originalRpf": "inputs/story000_concat.rpf",
+  "mandarinRpf": "inputs/story000-mandarin.rpf",
+  "plan": "profiles/source-plan.json",
+  "pack": "data/GTA6_Voice/pack/story000/voice-full.pack",
+  "packOutput": "data/GTA6_Voice/pack/story000/voice-full.pack"
+}

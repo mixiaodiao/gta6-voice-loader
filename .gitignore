@@ -1,0 +1,7 @@
+deps/
+build/
+inputs/
+data/
+config.local.json
+*.partial
+validation/Handoff_Build.txt

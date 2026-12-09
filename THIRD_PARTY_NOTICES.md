@@ -11,3 +11,5 @@
 - https://github.com/bizkut/openleonidaloader 是用户提出的游戏内扩展思路参考；不属于本加载器的运行依赖。
 
 仓库不包含游戏 eboot、音频、RPF、完整 pack、提取的解密密钥或账号凭据。profiles 中仅保留既有版本布局及映射元数据；使用者自行提供来源文件。release ELF 是 full 版加载程序，不内嵌此前 small 版测试音频。
+
+特别感谢 bilibili UP 主「绪留白」制作的中文配音文件。音频素材不包含在本仓库中，请自行取得并遵守原作者说明；此处致谢不构成素材再分发授权。

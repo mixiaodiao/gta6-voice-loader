@@ -1,0 +1,104 @@
+{
+  "imageBase": 0,
+  "segments": [
+    {
+      "index": 0,
+      "flags": 1,
+      "va": 0,
+      "size": 150377180,
+      "mem": 150377180,
+      "off": 296400
+    },
+    {
+      "index": 1,
+      "flags": 4,
+      "va": 150388736,
+      "size": 16109248,
+      "mem": 16109248,
+      "off": 150705072
+    },
+    {
+      "index": 3,
+      "flags": 6,
+      "va": 166510592,
+      "size": 5380576,
+      "mem": 5390336,
+      "off": 166824848
+    },
+    {
+      "index": 7,
+      "flags": 6,
+      "va": 171900928,
+      "size": 8316086,
+      "mem": 71128296,
+      "off": 172221680
+    },
+    {
+      "index": 8,
+      "flags": 0,
+      "va": 243029232,
+      "size": 14977880,
+      "mem": 14977880,
+      "off": 180567056
+    }
+  ],
+  "sites": {
+    "GenerateFrame": {
+      "rva": 6310384,
+      "bytes": "554889e54157415641554154534883e4e04881ecc00300004889e3488b359655",
+      "allZero": false
+    },
+    "WaveVtable": {
+      "rva": 171529624,
+      "bytes": "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "allZero": true
+    }
+  },
+  "cave": {
+    "rva": 150387104,
+    "size": 1024,
+    "kind": "Executable segment page tail; must verify readable, zero, executable at runtime"
+  },
+  "waveRelocations": [
+    {
+      "destination": 171529624,
+      "type": 8,
+      "addend": 6310384
+    },
+    {
+      "destination": 171529632,
+      "type": 8,
+      "addend": 137835200
+    },
+    {
+      "destination": 171529640,
+      "type": 8,
+      "addend": 137848816
+    },
+    {
+      "destination": 171529648,
+      "type": 8,
+      "addend": 137848912
+    },
+    {
+      "destination": 171529656,
+      "type": 8,
+      "addend": 137852160
+    },
+    {
+      "destination": 171529664,
+      "type": 8,
+      "addend": 11522240
+    },
+    {
+      "destination": 171529672,
+      "type": 8,
+      "addend": 137830704
+    },
+    {
+      "destination": 171529680,
+      "type": 8,
+      "addend": 137831424
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+PASS module handle zero and nonzero, failed lookup, invalid base, unavailable memory and subsequent recovery

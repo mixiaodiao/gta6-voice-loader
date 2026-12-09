@@ -1,0 +1,21 @@
+{
+  "version": "0.9.4.4",
+  "releaseSha256": "99165483fe4096e7a03622dece54a98baa2505a089ae71e308190068c8740a49",
+  "handoffBuildSha256": "7b72dad6bf826eeba0442b64582e3328dd1a2094c0255fb52a3436458549a678",
+  "textSectionEqual": true,
+  "textSectionSha256": "4d9af13b9c6c1499286856f2f9db7d1a5ac09e6cd9a9b21b0458db65ea66e9fa",
+  "startupTestsPassed": true,
+  "lifecycleTestsPassed": true,
+  "realPackWorkerTestsPassed": true,
+  "packSmoke": {
+    "banks": 1,
+    "streams": 7,
+    "accepted": 6,
+    "unchanged": 1,
+    "excluded": 0,
+    "finalBytes": 180704,
+    "runtimeWorkerTestsPassed": true
+  },
+  "freshDependencyInstallTested": false,
+  "sdkArchiveSha256": "2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2"
+}

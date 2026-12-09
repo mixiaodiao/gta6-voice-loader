@@ -1,0 +1,61 @@
+{
+  "version": "0.9.4.4",
+  "variant": "full",
+  "file": "release/gta6-voice-request-full.elf",
+  "bytes": 146904,
+  "sha256": "99165483fe4096e7a03622dece54a98baa2505a089ae71e308190068c8740a49",
+  "hookBytes": 3409,
+  "sites": [
+    {
+      "name": "frame",
+      "slot": 171529624,
+      "original": 6310384,
+      "hook": 0
+    },
+    {
+      "name": "status",
+      "slot": 171530184,
+      "original": 29994928,
+      "hook": 837
+    },
+    {
+      "name": "bank_reset",
+      "slot": 171530208,
+      "original": 137886224,
+      "hook": 1451
+    },
+    {
+      "name": "bind",
+      "slot": 171530696,
+      "original": 137894368,
+      "hook": 1618
+    },
+    {
+      "name": "decoder_reset",
+      "slot": 171530720,
+      "original": 137894288,
+      "hook": 2998
+    },
+    {
+      "name": "destruct",
+      "slot": 171530656,
+      "original": 137832144,
+      "hook": 3153
+    },
+    {
+      "name": "delete",
+      "slot": 171530664,
+      "original": 137955760,
+      "hook": 3399
+    }
+  ],
+  "consoleTested": false,
+  "hostLifecycleTestsPassed": true,
+  "workerTestsPassed": true,
+  "startupTestsPassed": true,
+  "automaticGameMonitor": true,
+  "startupCallbackWaitMs": 120000,
+  "runtimeCommandWaitMs": 5000,
+  "bindDiagnostics": true,
+  "residentBankDiscovery": true
+}

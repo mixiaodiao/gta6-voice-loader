@@ -1,0 +1,7 @@
+PASS readiness gate, immutable descriptor, return preservation, sticky whole-line language choice
+PASS failed reset and pending decoder job retain data; idle/reset releases retired allocations
+PASS cancelled generations reject stale publication; missing worker times out without a callback wait
+PASS 3002 published generations, 8192 bytes peak; no cumulative cache ceiling
+PASS trace captures original descriptor and slot state; full trace queue never blocks replacement; ring reuse works
+PASS resident bank registers and replaces without status calls; duplicate scans, alternate layouts and non-ready banks are handled
+PASS original failed/unknown states preserved. These are host tests, not console validation.

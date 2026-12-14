@@ -3,7 +3,10 @@
 #include <stddef.h>
 #define VF_MAGIC 0x31464e56u /* VNF1 */
 #define VF_HEADER 16384u
-#define VF_MAX_ENTRIES 1000000u
+#define VF_MAX_ENTRIES 2000000u
+/* VNF2 keeps the 80-byte record. old_data holds the original seek FNV64;
+   old_seek holds replacement sample count (high 32 bits must be zero).
+   Original payloads are fingerprinted, not copied to the pack/game. */
 typedef struct {
  uint64_t hash,old_data,old_seek,new_data,new_seek;
  uint32_t old_bytes,old_seek_bytes,new_bytes,new_seek_bytes;

@@ -5,3 +5,20 @@ data/
 config.local.json
 *.partial
 validation/Handoff_Build.txt
+
+# Private local input, audio and credentials
+work/
+*.pack
+*.categories
+*.rpf
+*.pkg
+*.wav
+*.ogg
+*.opus
+*.mp3
+*.log
+*.jsonl
+.env*
+*secret*
+*credential*
+config-test-fixture*

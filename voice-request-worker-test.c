@@ -11,7 +11,7 @@
 vr_state VRS;
 static vr_bank banks[1];static vr_decoder decoders[VR_DECODERS];
 static vr_trace traces[VR_TRACE_SLOTS];
-static uint8_t bank_memory[0x870],descriptor[128],awc_header[20],decoder_memory[0x7a00];
+static uint8_t bank_memory[0x870],descriptor[128],awc_header[24],decoder_memory[0x7a00];
 static vr_desc received;
 static const char *host_pack;
 static uintptr_t upload_base;static size_t upload_size;static int upload_fault;
@@ -71,14 +71,24 @@ int main(int argc,char **argv){
  puts("PASS disabled bootstrap waits for delayed first callback beyond 5 seconds and acknowledges allocation");
  set64(bank_memory,8,(uintptr_t)descriptor);set64(descriptor,0x30,(uintptr_t)awc_header);set32(decoder_memory,8,11);set32(decoder_memory,0xe0,1);set32(decoder_memory,0xdc,48000);
  set32(awc_header,0,0x54414441);set32(awc_header,4,1);set32(awc_header,8,1);set32(awc_header,12,20);set32(awc_header,16,request_index[0].stream);
+ if(request_format==2){set32(awc_header,8,2);set32(awc_header,12,24);set32(awc_header,20,request_index[1].stream);}
  VRS.bank_vtable=0x123400;set64(bank_memory,0,VRS.bank_vtable);set32(bank_memory,0xa8,7);
  voice_request_frame(decoder_memory);assert(VRS.status_calls==0&&banks[0].stage==VR_WAIT&&VRS.discovery_registered==1);
  VRS.bank_vtable=0;vr_bank b;assert(request_next_pending(1,&selected_slot,&b)&&selected_slot==0);request_one(selected_slot,&b);
  assert(!request_broken&&banks[0].stage==VR_READY);assert(voice_request_status(bank_memory,7)==0);
  vr_node *n=(void*)(uintptr_t)banks[0].published;assert(n&&n->allocation==(uintptr_t)n&&n->count>0);
- vr_entry *e=(void*)(uintptr_t)n->entries;assert(e->old_data%2048==0&&e->new_data%2048==0);
+ vr_entry *e=(void*)(uintptr_t)n->entries;assert((e->fingerprint||e->old_data%2048==0)&&e->new_data%2048==0);
+ if(request_format==2){assert(n->count==2&&e[0].new_data==e[1].new_data&&e[0].new_seek==e[1].new_seek);puts("PASS two original identities share one uploaded Chinese payload");}
  vr_desc d={0};d.data=e->old_data;d.seek=e->old_seek;d.bytes=e->old_bytes;d.seek_bytes=e->old_seek_bytes;d.count=d.end=e->samples;d.loop=UINT32_MAX;
+ uint8_t *fixture_original=NULL;
+ if(e->fingerprint){
+  char p[1024];snprintf(p,sizeof p,"%s.original",host_pack);FILE *f=fopen(p,"rb");assert(f);
+  fixture_original=malloc(e->old_bytes+e->old_seek_bytes);assert(fixture_original);
+  assert(fread(fixture_original,1,e->old_bytes+e->old_seek_bytes,f)==e->old_bytes+e->old_seek_bytes);fclose(f);
+  d.data=(uintptr_t)fixture_original;d.seek=d.data+e->old_bytes;
+ }
  assert(voice_request_bind(decoder_memory,&d)==42&&received.data==e->new_data&&received.bytes==e->new_bytes);
+ assert(received.count==(e->new_samples?e->new_samples:e->samples)&&received.end==received.count);
  request_drain_trace();assert(VRS.trace_write==1&&VRS.trace_read==1&&request_trace_logged==1);
  puts("PASS production trace consumer reads a committed binding and acknowledges the ring slot");
  // Original-language records remain visible beyond both former logging cutoffs.
@@ -132,5 +142,5 @@ int main(int argc,char **argv){
 #ifndef VR_SMALL
  fclose(request_pack);
 #endif
- free(request_index);free(request_candidates);free(request_marks);return 0;
+ free(fixture_original);free(request_index);free(request_candidates);free(request_marks);return 0;
 }

@@ -25,6 +25,7 @@ typedef struct {
 typedef struct {
  uint64_t old_data,old_seek,new_data,new_seek;
  uint32_t old_bytes,old_seek_bytes,new_bytes,new_seek_bytes,stream,samples;
+ uint32_t fingerprint,new_samples;
 } vr_entry;
 typedef struct vr_node {
  uint64_t next,allocation,allocation_bytes,entries;

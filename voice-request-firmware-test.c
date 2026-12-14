@@ -1,0 +1,63 @@
+#include <assert.h>
+#include <stdio.h>
+#include "voice-request-firmware.h"
+int main(void){
+assert(request_firmware_pmap(0x400)==0x2e0);
+assert(request_firmware_pmap(0x402)==0x2e0);
+assert(request_firmware_pmap(0x403)==0x2e0);
+assert(request_firmware_pmap(0x450)==0x2e0);
+assert(request_firmware_pmap(0x451)==0x2e0);
+assert(request_firmware_pmap(0x500)==0x2e0);
+assert(request_firmware_pmap(0x502)==0x2e0);
+assert(request_firmware_pmap(0x510)==0x2e0);
+assert(request_firmware_pmap(0x550)==0x2e0);
+assert(request_firmware_pmap(0x600)==0x2e8);
+assert(request_firmware_pmap(0x602)==0x2e8);
+assert(request_firmware_pmap(0x650)==0x2e8);
+assert(request_firmware_pmap(0x700)==0x2e8);
+assert(request_firmware_pmap(0x701)==0x2e8);
+assert(request_firmware_pmap(0x720)==0x2e8);
+assert(request_firmware_pmap(0x740)==0x2e8);
+assert(request_firmware_pmap(0x760)==0x2e8);
+assert(request_firmware_pmap(0x761)==0x2e8);
+assert(request_firmware_pmap(0x800)==0x2e8);
+assert(request_firmware_pmap(0x820)==0x2e8);
+assert(request_firmware_pmap(0x840)==0x2e8);
+assert(request_firmware_pmap(0x860)==0x2e8);
+assert(request_firmware_pmap(0x900)==0x2e8);
+assert(request_firmware_pmap(0x905)==0x2e8);
+assert(request_firmware_pmap(0x920)==0x2e8);
+assert(request_firmware_pmap(0x940)==0x2e8);
+assert(request_firmware_pmap(0x960)==0x2e8);
+assert(request_firmware_pmap(0x1000)==0x2e8);
+assert(request_firmware_pmap(0x1001)==0x2e8);
+assert(request_firmware_pmap(0x1020)==0x2e8);
+assert(request_firmware_pmap(0x1040)==0x2e8);
+assert(request_firmware_pmap(0x1060)==0x2e8);
+assert(request_firmware_pmap(0x1100)==0x2e8);
+assert(request_firmware_pmap(0x1120)==0x2e8);
+assert(request_firmware_pmap(0x1140)==0x2e8);
+assert(request_firmware_pmap(0x1160)==0x2e8);
+assert(request_firmware_pmap(0x1200)==0x2e8);
+assert(request_firmware_pmap(0x1202)==0x2e8);
+assert(request_firmware_pmap(0x1220)==0x2e8);
+assert(request_firmware_pmap(0x1240)==0x2e8);
+assert(request_firmware_pmap(0x1260)==0x2e8);
+assert(request_firmware_pmap(0x1270)==0x2e8);
+assert(request_firmware_pmap(0x1300)==0x2e8);
+assert(request_firmware_pmap(0x1320)==0x2e8);
+assert(request_firmware_pmap(0x1340)==0x2e8);
+assert(request_firmware_pmap(0x1342)==0x2e8);
+assert(request_firmware_pmap(0x1360)==0x2e8);
+assert(request_firmware_pmap(0x0)==0);
+assert(request_firmware_pmap(0x399)==0);
+assert(request_firmware_pmap(0x401)==0);
+assert(request_firmware_pmap(0x404)==0);
+assert(request_firmware_pmap(0x501)==0);
+assert(request_firmware_pmap(0x601)==0);
+assert(request_firmware_pmap(0x651)==0);
+assert(request_firmware_pmap(0x1333)==0);
+assert(request_firmware_pmap(0x1361)==0);
+assert(request_firmware_pmap(0x1399)==0);
+assert(request_firmware_pmap(0x1400)==0);
+puts("PASS explicit firmware allowlist, legacy/modern pmap layout, unknown firmware rejected");return 0;}

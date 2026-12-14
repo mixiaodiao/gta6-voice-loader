@@ -29,7 +29,7 @@ int sceKernelGetAppInfo(pid_t,void*);
 static FILE *logfile,*events;
 static uint64_t dmap,cr3;
 static void logmsg(const char *fmt,...){char b[1024];va_list a;va_start(a,fmt);vsnprintf(b,sizeof b,fmt,a);va_end(a);if(logfile){fprintf(logfile,"%lld %s\n",(long long)time(NULL),b);fflush(logfile);}klog_printf("[voice-probe] %s\n",b);}
-static void note(const char *text){notification n={0};snprintf(n.msg,sizeof n.msg,"Voice probe: %s",text);logmsg("NOTE %s",text);sceKernelSendNotificationRequest(0,&n,sizeof n,0);}
+static void note(const char *text){notification n={0};snprintf(n.msg,sizeof n.msg,"Voice probe: %s\n-- 米小刁",text);logmsg("NOTE %s",text);sceKernelSendNotificationRequest(0,&n,sizeof n,0);}
 static pid_t findgame(void){
  int mib[4]={CTL_KERN,KERN_PROC,KERN_PROC_PROC,0};size_t n=0;
  if(sysctl(mib,4,NULL,&n,NULL,0)||!n)return -1;

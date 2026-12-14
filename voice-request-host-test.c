@@ -104,6 +104,15 @@ int main(void){
  set64(bank_memory,0,VRS.bank_vtable);original_status=1;voice_request_frame(dec_memory);assert(banks[0].stage==VR_EMPTY);
  VRS.bank_vtable=0;original_status=0;
  puts("PASS resident bank registers and replaces without status calls; duplicate scans, alternate layouts and non-ready banks are handled");
+ // Release disables trace storage entirely; replacement and reclamation must work.
+ VRS.traces=0;uint64_t trace_before=VRS.trace_write;
+ voice_request_reset(bank_memory);assert(voice_request_status(bank_memory,4100)==1);
+ vr_node *quiet=make_node();command(VR_CMD_PUBLISH,(uintptr_t)quiet,0,banks[0].generation);
+ assert(VRS.command_result);assert(voice_request_decoder_reset(dec_memory));
+ vr_desc quiet_desc=desc_for(quiet);voice_request_bind(dec_memory,&quiet_desc);
+ assert(received.data==((vr_entry*)(quiet+1))->new_data&&VRS.trace_write==trace_before);
+ voice_request_reset(bank_memory);voice_request_destruct(dec_memory);voice_request_frame(dec_memory);assert(!VRS.live_bytes);
+ puts("PASS release without trace storage still replaces audio and reclaims memory");
  original_status=2;assert(voice_request_status(bank_memory,4000)==2);original_status=3;assert(voice_request_status(bank_memory,4000)==3);
  puts("PASS original failed/unknown states preserved. These are host tests, not console validation.");return 0;
 }

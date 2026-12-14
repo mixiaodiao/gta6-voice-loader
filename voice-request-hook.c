@@ -95,6 +95,7 @@ void voice_request_reset(void *bank){
  VR_RESET(bank);vr_bank *b=bank_slot(bank);if(b&&take(&b->lock)){STORE(&b->published,0);b->generation++;STORE(&b->stage,VR_EMPTY);STORE(&b->lock,0);}
 }
 static int equal(uint64_t a,uint64_t b,uint32_t n){const uint8_t *x=PTR(uint8_t,a),*y=PTR(uint8_t,b);for(uint32_t i=0;i<n;i++)if(x[i]!=y[i])return 0;return 1;}
+static uint64_t content_hash(uint64_t p,uint32_t n){const uint8_t *x=PTR(uint8_t,p);uint64_t h=14695981039346656037ull;for(uint32_t i=0;i<n;i++)h=(h^x[i])*1099511628211ull;return h;}
 static uint32_t match_reason(const vr_desc *d,const vr_entry *e){
  if(d->bytes!=e->old_bytes)return VR_DIFF_BYTES;
  if(d->seek_bytes!=e->old_seek_bytes)return VR_DIFF_SEEK_SIZE;
@@ -103,8 +104,13 @@ static uint32_t match_reason(const vr_desc *d,const vr_entry *e){
  if(d->loop!=UINT32_MAX)return VR_DIFF_LOOP;
  if(d->offset)return VR_DIFF_OFFSET;
  if(!d->data||!d->seek)return VR_DIFF_POINTER;
- if(!equal(d->data,e->old_data,e->old_bytes))return VR_DIFF_DATA;
- if(!equal(d->seek,e->old_seek,e->old_seek_bytes))return VR_DIFF_SEEK;
+ if(e->fingerprint){
+  if(content_hash(d->data,e->old_bytes)!=e->old_data)return VR_DIFF_DATA;
+  if(content_hash(d->seek,e->old_seek_bytes)!=e->old_seek)return VR_DIFF_SEEK;
+ }else{
+  if(!equal(d->data,e->old_data,e->old_bytes))return VR_DIFF_DATA;
+  if(!equal(d->seek,e->old_seek,e->old_seek_bytes))return VR_DIFF_SEEK;
+ }
  return VR_MATCH_OK;
 }
 static void trace_bind(uint8_t *d,const vr_desc *in,int matched,uint32_t reason,uint32_t candidate,uint32_t checked){
@@ -138,7 +144,9 @@ uint64_t voice_request_bind(uint8_t *d,const vr_desc *in){
     }
    }else {ADD(&VRS.sticky_original,1);reason=VR_BIND_STICKY;}
   }
-  if(entry){out=*in;out.data=entry->new_data;out.seek=entry->new_seek;out.bytes=entry->new_bytes;out.seek_bytes=entry->new_seek_bytes;pass=&out;ADD(&VRS.matches,1);}else ADD(&VRS.misses,1);
+  if(entry){out=*in;out.data=entry->new_data;out.seek=entry->new_seek;out.bytes=entry->new_bytes;out.seek_bytes=entry->new_seek_bytes;
+   if(entry->new_samples&&entry->new_samples!=entry->samples){out.count=out.end=entry->new_samples;out.start=(uint32_t)((uint64_t)in->start*entry->new_samples/entry->samples);}
+   pass=&out;ADD(&VRS.matches,1);}else ADD(&VRS.misses,1);
  }
  trace_bind(d,in,pass!=in,reason,candidate,checked);
  uint64_t r=VR_BIND(d,pass);ADD(&VRS.active_binds,(uint32_t)-1);return r;

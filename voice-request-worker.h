@@ -1,11 +1,15 @@
 // Payload-side pack I/O. The game hooks only publish/request memory operations.
 #include "voice-full-pack.h"
+#include "voice-user-config.h"
+#include "voice-category-filter.h"
+static int request_source_error;
 #include "voice-awc-layout.h"
 #ifdef VR_SMALL
 #include "voice-scene-shared.h"
 #include "scene-data.h"
 #endif
 static vf_entry *request_index;
+static uint32_t request_format=1;
 static uint32_t request_count,*request_candidates;
 static uint8_t *request_marks;
 #ifndef VR_SMALL
@@ -18,7 +22,9 @@ static int request_broken;
 static uint64_t request_ms(void){struct timespec t;clock_gettime(CLOCK_MONOTONIC,&t);return (uint64_t)t.tv_sec*1000+t.tv_nsec/1000000;}
 static int request_compare(const void *a,const void *b){const vf_entry *x=a,*y=b;return x->stream<y->stream?-1:x->stream>y->stream;}
 static int request_source(void){
+ request_source_error=0;
 #ifdef VR_SMALL
+ if(request_enabled!=7){request_source_error=1;return 0;}
  request_count=NS_ENTRY_COUNT;request_index=calloc(request_count,sizeof *request_index);if(!request_index)return 0;
  for(uint32_t i=0;i<request_count;i++){const ni_entry *s=&scene_entries[i];vf_entry *e=&request_index[i];
   e->old_data=s->old_data;e->old_seek=s->old_seek;e->new_data=s->new_data;e->new_seek=s->new_seek;
@@ -33,7 +39,10 @@ static int request_source(void){
   if(!ok||bytes<0||vf_check_header(&h,(uint64_t)bytes)){fclose(f);continue;}
   vf_entry *es=malloc((size_t)h.count*sizeof *es);if(!es){fclose(f);return 0;}
   if(fseeko(f,(int64_t)h.index_offset,SEEK_SET)||fread(es,sizeof *es,h.count,f)!=h.count||vf_check_index(&h,es)){free(es);fclose(f);continue;}
-  request_pack=f;request_index=es;request_count=h.count;logmsg("REQUEST_SOURCE path=%s entries=%u bytes=%llu",path,h.count,(unsigned long long)h.file_bytes);break;
+  uint32_t filtered=0;
+  if(!vc_load(path,&h,es,request_enabled,&filtered)){free(es);fclose(f);request_source_error=1;return 0;}
+  if(!filtered){free(es);fclose(f);request_source_error=2;return 0;}
+  request_pack=f;request_index=es;request_count=filtered;request_format=h.version;logmsg("REQUEST_SOURCE path=%s format=%u entries=%u bytes=%llu",path,h.version,h.count,(unsigned long long)h.file_bytes);break;
  }
  if(!request_pack)return 0;
 #endif
@@ -146,7 +155,7 @@ static int request_next_pending(int prefer_known,uint32_t *slot,vr_bank *chosen)
  return 1;
 }
 static void request_one(uint32_t slot,const vr_bank *b){
- uint8_t prefix[16]={0},*header=NULL,*data=NULL;uint32_t count=0,size=0,at=0,n=0;uint64_t allocation=0;uint64_t begun=request_ms();const char *skip_reason="header_read";
+ uint8_t prefix[16]={0},*header=NULL,*data=NULL;uint32_t *reuse=NULL,count=0,size=0,at=0,n=0;uint64_t allocation=0;uint64_t begun=request_ms();const char *skip_reason="header_read";
  if(memio(b->header,prefix,sizeof prefix,false))goto skipped;
  skip_reason="header_layout";if(!awc_layout(prefix,sizeof prefix,&count,&size,&at))goto skipped;
  skip_reason="header_snapshot";
@@ -162,23 +171,37 @@ static void request_one(uint32_t slot,const vr_bank *b){
  skip_reason="prepare_or_publish";
  if(n>16)logmsg("REQUEST_CANDIDATE_LIMIT slot=%u generation=%u total=%u logged=16",slot,b->generation,n);
  uint64_t used=(sizeof(vr_node)+(uint64_t)n*sizeof(vr_entry)+2047)&~2047ull;
- for(uint32_t i=0;i<n;i++){vf_entry *e=&request_index[request_candidates[i]];used=(used+2047)&~2047ull;used+=e->old_bytes+e->old_seek_bytes;used=(used+2047)&~2047ull;used+=e->new_bytes+e->new_seek_bytes;}
+ reuse=malloc((size_t)n*sizeof *reuse);if(!reuse)goto skipped;
+ for(uint32_t i=0;i<n;i++){
+  vf_entry *e=&request_index[request_candidates[i]];reuse[i]=i;
+  if(request_format==2)for(uint32_t j=0;j<i;j++){
+   vf_entry *p=&request_index[request_candidates[j]];
+   if(e->new_data==p->new_data&&e->new_seek==p->new_seek&&e->new_bytes==p->new_bytes&&e->new_seek_bytes==p->new_seek_bytes&&e->new_hash==p->new_hash&&e->reserved==p->reserved){reuse[i]=reuse[j];break;}
+  }
+  if(request_format==1){used=(used+2047)&~2047ull;used+=e->old_bytes+e->old_seek_bytes;}
+  if(reuse[i]==i){used=(used+2047)&~2047ull;used+=e->new_bytes+e->new_seek_bytes;}
+ }
  if(used>SIZE_MAX-2047)goto skipped;uint64_t total=used+2047;data=calloc(1,(size_t)used);if(!data)goto skipped;
  vr_node *node=(void*)data;node->allocation_bytes=total;node->count=n;node->slot=slot;node->generation=b->generation;
  vr_entry *entries=(void*)(data+sizeof *node);uint64_t offset=(sizeof *node+(uint64_t)n*sizeof *entries+2047)&~2047ull;
  for(uint32_t i=0;i<n;i++){
   vf_entry *e=&request_index[request_candidates[i]];
   if(i<16)logmsg("REQUEST_CANDIDATE slot=%u generation=%u resource=%u stream=%08x old_bytes=%u old_seek_bytes=%u samples=%u",slot,b->generation,b->resource,e->stream,e->old_bytes,e->old_seek_bytes,e->samples);
-  vr_entry *v=&entries[i];offset=(offset+2047)&~2047ull;v->old_data=offset;v->old_seek=offset+e->old_bytes;offset+=e->old_bytes+e->old_seek_bytes;
-  offset=(offset+2047)&~2047ull;v->new_data=offset;v->new_seek=offset+e->new_bytes;offset+=e->new_bytes+e->new_seek_bytes;
+  vr_entry *v=&entries[i];
+  if(request_format==2){v->fingerprint=1;v->old_data=e->hash;v->old_seek=e->old_data;v->new_samples=(uint32_t)e->old_seek;}
+  else{offset=(offset+2047)&~2047ull;v->old_data=offset;v->old_seek=offset+e->old_bytes;offset+=e->old_bytes+e->old_seek_bytes;}
+  if(reuse[i]<i){v->new_data=entries[reuse[i]].new_data;v->new_seek=entries[reuse[i]].new_seek;}
+  else{offset=(offset+2047)&~2047ull;v->new_data=offset;v->new_seek=offset+e->new_bytes;offset+=e->new_bytes+e->new_seek_bytes;}
   v->old_bytes=e->old_bytes;v->old_seek_bytes=e->old_seek_bytes;v->new_bytes=e->new_bytes;v->new_seek_bytes=e->new_seek_bytes;v->stream=e->stream;v->samples=e->samples;
-  if(!request_read(e->old_data,data+v->old_data,e->old_bytes)||!request_read(e->old_seek,data+v->old_seek,e->old_seek_bytes)||!request_read(e->new_data,data+v->new_data,e->new_bytes)||!request_read(e->new_seek,data+v->new_seek,e->new_seek_bytes)||vf_hash(data+v->old_data,e->old_bytes)!=e->hash||vf_hash(data+v->new_data,e->new_bytes)!=e->new_hash||vf_hash(data+v->new_seek,e->new_seek_bytes)!=e->reserved){logmsg("REQUEST_READ_ERROR slot=%u stream=%08x",slot,e->stream);goto skipped;}
+  if(request_format==1&&(!request_read(e->old_data,data+v->old_data,e->old_bytes)||!request_read(e->old_seek,data+v->old_seek,e->old_seek_bytes)||vf_hash(data+v->old_data,e->old_bytes)!=e->hash)){logmsg("REQUEST_READ_ERROR slot=%u stream=%08x",slot,e->stream);goto skipped;}
+  if(reuse[i]==i&&(!request_read(e->new_data,data+v->new_data,e->new_bytes)||!request_read(e->new_seek,data+v->new_seek,e->new_seek_bytes)||vf_hash(data+v->new_data,e->new_bytes)!=e->new_hash||vf_hash(data+v->new_seek,e->new_seek_bytes)!=e->reserved)){logmsg("REQUEST_READ_ERROR slot=%u stream=%08x",slot,e->stream);goto skipped;}
  }
+ free(reuse);reuse=NULL;
  if(!request_is_same(slot,b))goto skipped;
  if(request_command(VR_CMD_ALLOC,slot,b->generation,0,total,&allocation)!=1||!allocation)goto skipped;
  uint64_t aligned=(allocation+2047)&~2047ull;node->allocation=allocation;node->entries=aligned+sizeof *node;
  // The node itself is at the allocation base; audio/entries use the aligned image.
- for(uint32_t i=0;i<n;i++){entries[i].old_data+=aligned;entries[i].old_seek+=aligned;entries[i].new_data+=aligned;entries[i].new_seek+=aligned;}
+ for(uint32_t i=0;i<n;i++){if(!entries[i].fingerprint){entries[i].old_data+=aligned;entries[i].old_seek+=aligned;}entries[i].new_data+=aligned;entries[i].new_seek+=aligned;}
  if(findgame()!=request_pid||!request_write(aligned,data,(size_t)used))goto skipped;
  if(aligned!=allocation&&!put(allocation,node,sizeof *node))goto skipped;
  if(!request_is_same(slot,b))goto skipped;
@@ -187,6 +210,20 @@ static void request_one(uint32_t slot,const vr_bank *b){
   if(result<0){free(data);return;}
  }
 skipped:
- free(header);free(data);if(allocation&&!request_broken)request_command(VR_CMD_DISCARD,slot,b->generation,allocation,0,NULL);
- if(!request_broken&&request_is_same(slot,b)){request_command(VR_CMD_SKIP,slot,b->generation,0,0,NULL);logmsg("REQUEST_ORIGINAL slot=%u generation=%u resource=%u candidates=%u reason=%s magic=%08x count=%u size=%u",slot,b->generation,b->resource,n,skip_reason,awc_le32(prefix),count,size);}
+ free(reuse);free(header);free(data);if(allocation&&!request_broken)request_command(VR_CMD_DISCARD,slot,b->generation,allocation,0,NULL);
+ if(!request_broken&&request_is_same(slot,b)){
+  request_command(VR_CMD_SKIP,slot,b->generation,0,0,NULL);
+  uint32_t raw_flags=(uint32_t)prefix[6]|((uint32_t)prefix[7]<<8),raw_count=awc_le32(prefix+8),raw_size=awc_le32(prefix+12);
+  uint64_t raw_table=16+(raw_flags&64?4:0)+(raw_flags&1?2ull*raw_count:0)+(raw_flags&32?4ull*raw_count+4:0);
+  const char *detail="非头部布局错误";
+  if(!strcmp(skip_reason,"header_layout")){
+   if(awc_le32(prefix)!=0x54414441u)detail="头部魔数不符";
+   else if(!raw_count)detail="流数量为零";
+   else if(raw_count>4096)detail="流数量超过4096";
+   else if(raw_size<16)detail="头部长度小于16";
+   else if(raw_size>262144)detail="头部长度超过256KiB";
+   else detail="流表超出头部边界";
+  }
+  logmsg("REQUEST_ORIGINAL slot=%u generation=%u resource=%u candidates=%u reason=%s magic=%08x count=%u size=%u selector=%08x raw_flags=%04x raw_count=%u raw_size=%u raw_table=%llu detail=%s",slot,b->generation,b->resource,n,skip_reason,awc_le32(prefix),count,size,b->selector,raw_flags,raw_count,raw_size,(unsigned long long)raw_table,detail);
+ }
 }

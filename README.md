@@ -1,47 +1,42 @@
 # GTA6 Voice — PS5 中文语音加载器
 
-以 v0.9.4.4 实机测试版本为基础的维护交接项目。通过游戏的资源请求、加载和解码器绑定流程，将符合条件的原声音频替换为独立 `voice-full.pack` 中的素材。运行时不需要替换 RPF，也不修改已安装的 PKG。
+当前源码：**v0.9.26.1214.2**。通过游戏资源加载与解码流程，从独立 pack 读取中文语音；运行时不需要替换 RPF 或修改已安装 PKG。新增警讯/主角/其他角色开关，默认全部开启。
 
-**已测试组合：PS5 13.42、kstuff-ng-1.0、PPSA38500 用户提供的 002 补丁版本。** 13.x 是程序允许的范围，不代表全部 13.x 已测试。其他固件暂不支持。游戏版本也需与内置指针、代码签名匹配。
+游戏：PPSA38500、对应 002 补丁。固件实验性适配 4.00–13.60 中明确列出的 47 个版本，详见 [兼容性](docs/COMPATIBILITY.md)。仅 13.42 的前序版本有实机记录，新版尚未实测；代码签名和 SDK 内核配置仍须匹配。
 
 ## 使用
 
-1. 使用 `release/gta6-voice-request-full.elf`。这是用户最后实测的原始二进制，SHA-256：`99165483fe4096e7a03622dece54a98baa2505a089ae71e308190068c8740a49`。
-2. 自行准备 pack，放在 USB 的 `GTA6_Voice/pack/story000/voice-full.pack`，或内置 `/data/gta-voice/GTA6_Voice/pack/story000/voice-full.pack`。
-3. 重启主机，加载 kstuff，再加载语音 ELF。可以先运行 ELF，监测器会等待游戏启动。看到版本号并不等于接入完成；等待“语音拦截接入完成”后再重播要验证的对白。
-4. 日志位于 `/data/gta-voice/voice-request-full.log`。更新 ELF 时先重启主机；不要叠加不同版本。
+1. 使用 [gta6-voice-0.9.26.1214.2.elf](release/gta6-voice-0.9.26.1214.2.elf)。旧版 ELF 留作历史记录。
+2. 将自己准备的 `voice-full.pack` 和配套 `voice-full.pack.categories` 放在同一目录：USB 根目录 `GTA6_Voice/pack/story000/`，或内置 `/data/gta-voice/`。
+3. 重启主机，按原有方式开启 kstuff，再加载 ELF；可以先开 ELF 再启动游戏。等待“中文语音已启用”。缺包会提示路径，正常版不写文件日志。
+4. 配置文件是 `/data/gta-voice/config.ini`。缺失时自动生成全开配置，已有文件不覆盖。换配置后重启再加载。
 
-本项目不提供汉化素材、游戏文件、RPF、eboot、现成 pack 或解密密钥。pack 还保存了用于精确匹配的原声音频，因此它也不是纯索引文件。
+只开警讯：
 
-## 编译与制作 pack
-
-Windows x64，在项目目录运行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install-deps.ps1
-# 编辑 config.local.json，指定自己提供的 eboot、RPF 和 pack 路径
-.\Make_Pack.cmd
-.\Build.cmd
+```ini
+police=1
+main=0
+others=0
 ```
 
-已有依赖可直接复制 `config.example.json` 为 `config.local.json` 并设置路径。安装脚本只写本目录的 `deps/`，不修改系统 PATH；依赖不随仓库分发。SDK 自动下载不可用时，可使用 `-SdkArchive X:\path\ps5-payload-sdk.zip`。
+`police` 为调度/直升机等警讯（包括手柄）；`main` 为 Jason、Lucia；`others` 为其他人物对白。1 开启中文、0 保留原声。全部开启可以不带分类文件；选择部分类型必须带与 pack 匹配的分类文件。详见 [配置说明](docs/CONFIGURATION.md)。
 
-编译会执行启动、生命周期和真实 pack 的 worker 测试。需要提供匹配的 eboot 和已经制作好的 pack；输出在 `build/request/`。不要直接覆盖已实测的 release ELF。
+## 当前素材进度
 
-- [编译和依赖](docs/BUILD.md)
-- [pack 制作、更新素材](docs/PACK.md)
-- [架构和维护入口](docs/MAINTENANCE.md)
-- [固件兼容性](docs/COMPATIBILITY.md)
-- [测试结果和已知限制](docs/STATUS.md)
-- [来源与许可证](THIRD_PARTY_NOTICES.md)
+2026-12-14 本地测试包：人物资源 157,615 条（主角 76,007、其他 81,608），警讯映射 1,022,811 条，复用 307 条通用中文播报。数量是资源条目，不是互不重复的完整台词；警讯概括警方行动，覆盖率不等于实际播放替换率。
 
-## 当前效果
+转换已暂停，基础语音库尚余约 41.4 万条资源暂不继续制作，其中含无明确台词和非语言发声。这不是完整游戏汉化，未覆盖内容保留原声。
 
-用户反馈 v0.9.4.4 整体可用。最近一次日志中，带非零资源选择器的 91 次绑定有 73 次成功替换；其余 18 次涉及的 12 个标识不在当前 pack 中。之前错过的 `1e2a188d` 已成功替换。这是特定日志的结果，不是全游戏覆盖率，也不代表 73 句独立对白。
+**本仓库不提供游戏、RPF、eboot、原声、配音、pack、解密密钥或 API 凭据。** VNF2 不保存原声负载，但包含用户自行准备的替换音频，也不随源码发布。
 
-部分 Xbox 中文包素材仍为英文，替换器不会生成缺失的中文。没有明确资源标识的未替换音频仍需分析，不能把所有英文都归为素材缺失。
+## 构建和维护
 
-本项目为非官方实验性工具，与游戏厂商无关联。维护时保留 GPL 及上游来源说明。
+Windows x64：运行 `install-deps.ps1` 安装依赖，编辑 `config.local.json`，指定自己的匹配 eboot 后运行 `Build.cmd`。依赖不随仓库打包。构建执行固件、配置、AWC、生命周期、VNF1/VNF2 worker 测试，使用合成测试数据，不需要用户的语音包。输出位于配置的 buildDir。
+
+- [编译](docs/BUILD.md) · [pack 与分类制作](docs/PACK.md)
+- [维护入口](docs/MAINTENANCE.md) · [兼容性](docs/COMPATIBILITY.md)
+- [测试与限制](docs/STATUS.md) · [更新记录](CHANGELOG.md)
+- [来源与许可证](THIRD_PARTY_NOTICES.md) · [文字版说明](docs/说明.txt)
 
 ## 作者的话
 
@@ -66,3 +61,6 @@ AI 生成并不代表代码天然正确；这里明确区分编译测试和实�
 特别感谢 **bilibili UP 主「绪留白」制作的中文配音文件**，让这次 PS5 中文配音尝试有了素材基础。也感谢愿意协助测试和继续维护的朋友。
 
 音频素材由使用者自行准备，本仓库不分发。致谢不代表素材作者或上述项目为本项目的实现、效果、兼容性背书，也不表示本仓库取得了音频再分发授权。更具体的来源与许可证说明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+
+
+后续的 PS5 台词/语音关联研究还参考了 holdmysocks/SixNG，警讯分类调研参考了 yiiyaahaa/fishsub；它们不是 ELF 的运行依赖。仓库只发布自己的代码和文档，不附带这些项目的字幕/音频数据库。

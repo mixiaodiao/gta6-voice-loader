@@ -1,4 +1,16 @@
-# 架构与维护入口
+# 当前维护入口（0.9.26.1214.2）
+
+- voice-user-config.h：三个开关的严格解析；默认文件创建在 main。
+- voice-category-filter.h：VCT1 校验与索引筛选。
+- voice-request-firmware.h：显式固件配置及 pmap 偏移预期。
+- voice-awc-layout.h：警讯等大头部布局，保留大小和边界限制。
+- voice-full-format.h / voice-request-worker.h：VNF2 指纹、共享音频与替换采样数。
+- voice-request-main.c：游戏监测、签名检查、启动、中文通知。
+- make-categories.cjs：从完整资源身份映射生成分类文件。
+
+当前 release 关闭文件日志与绑定追踪存储；保持解码器的整句语言选择与生命周期释放。以下原说明描述旧版维护背景，其中日志设置以当前源码为准：
+
+## 历史：架构与维护入口
 
 `voice-request-main.c` 监测 PPSA38500、等待主模块与音频池，验证既有函数指针/签名及空白代码空间，安装回调。最先安装可提供分配服务的回调，收到确认后才启用替换。
 
@@ -27,3 +39,4 @@
 运行 Build.cmd；再用目标固件和游戏版本验证进入游戏、重复对白、场景切换、回收和退出。保持原版基线并使用不同版本号。没有主机测试时只能标注编译/host 测试通过。
 
 不要将历史 ShellCore 整包重定向路径混入本架构；早期方案曾导致崩溃。此次公开内容围绕最后可用的 request/worker/pack 路径整理。
+

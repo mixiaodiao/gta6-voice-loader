@@ -1,4 +1,18 @@
-# pack 制作与更新
+# 当前 pack 与分类文件
+
+ELF 读取 VNF1 与 VNF2，VNF2 保留 80 字节索引但以原声压缩数据/seek 表指纹代替原声负载，允许多条原声共享替换音频，并单独保存替换采样数。详见 voice-full-format.h 与 voice-request-worker.h；不能只把 VNF1 的版本号改成 2。
+
+当前分类工具：node make-categories.cjs PACK CATEGORY_MAP_JSON [OUTPUT]。默认输出 PACK.categories。输入 JSON 对象的每个键为：
+
+originalDataHash16:originalSeekHash16:originalDataBytes:originalSeekBytes:originalSamples:streamId8
+
+值只能是 police、main 或 others。哈希为小写十六进制并补足位数，字节数和采样数为十进制。角色分类必须来自实际构建清单，不能凭 stream ID 猜测。所有索引必须有分类依据，缺项会停止。工具读取 pack 索引；VNF1 还需读取原声 seek 表计算指纹，VNF2 无须读取音频负载。
+
+VCT1 为 64 字节头部加每条索引一个类别字节（1/2/4），绑定 pack 文件大小、索引偏移、索引 CRC、pack 版本和条目尺寸，分类数据另有 CRC。必须在 pack 最终排序后同步生成。重打包后必须重新生成，不能沿用旧 categories。
+
+分类时保留完整原声指纹门槛；筛选发生在 ELF 索引排序前。只有全部开启时允许不带分类文件。下面是历史 VNF1 制作流程，仍可为兼容模式提供输入，但不会自动生成 VNF2 共享警讯或分类映射：
+
+## 历史：pack 制作与更新
 
 ## 重建既有来源
 
@@ -49,3 +63,4 @@ VNF1 v1，头部保留 16384 字节，音频按 2048 字节对齐，索引每项
 当前转换器只接受匹配的单声道 Opus 音频及特定 AWC 参数，检查 48kHz 下每个包 960 samples，重建中文 A3 seek 表。它不提供任意 WAV/MP3 转 AWC、重采样或 TTS 功能；通常是提取和校验已有 Opus 字节，而非重新编码。格式变化、时长/循环不符合、中文帧数不足等会排除。
 
 代码目前保留原版声明时长和整句选择语义。长配音可能受到游戏原始对白时间范围限制；不要承诺任意时长都会完整播放。包内条数变化通常不需要重编 ELF，但格式/游戏布局变化可能需要。
+
